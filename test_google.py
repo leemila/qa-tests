@@ -3,6 +3,9 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 import time
 from pytest import mark
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from pages import LoginPage
 
 @pytest.fixture
 def browser():
@@ -23,14 +26,17 @@ def test_login_page_title(browser):
 
 # Тест №2: проверка входа
 def test_login(browser, username, password, should_pass):
-    browser.get("https://www.saucedemo.com")
-    
-    browser.find_element(By.ID, "user-name").send_keys(username)
-    browser.find_element(By.ID, "password").send_keys(password)
-    browser.find_element(By.ID, "login-button").click()
-    time.sleep(2)
-    
+    page = LoginPage(browser)
+    page.open()
+    page.enter_username(username)
+    page.enter_password(password)
+    page.click_login()
+
     if should_pass:
+        WebDriverWait(browser, 10).until(
+            EC.url_contains("inventory")
+        )
         assert "inventory" in browser.current_url
     else:
-        assert "error-message-container" in browser.page_source
+        error_text = page.get_error_message() 
+        assert "Epic sadface" in error_text
